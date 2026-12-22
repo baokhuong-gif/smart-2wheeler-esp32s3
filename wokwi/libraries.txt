@@ -1,0 +1,5 @@
+Adafruit GFX Library
+Adafruit ILI9341
+Adafruit MPU6050
+Adafruit Unified Sensor
+DHT sensor library

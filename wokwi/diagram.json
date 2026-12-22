@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "author": "Smart Moto Monitor - ESP32-S3",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ili9341",
+      "id": "lcd1",
+      "top": -180,
+      "left": -430,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu1",
+      "top": 150,
+      "left": -310,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 240,
+      "left": -310,
+      "attrs": { "temperature": "30.5", "humidity": "62.0" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 380,
+      "left": -350,
+      "attrs": { "lux": "450" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -110,
+      "left": 250,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -155,
+      "left": 370,
+      "attrs": { "color": "white", "label": "PHA_L" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": -30,
+      "left": 250,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -75,
+      "left": 370,
+      "attrs": { "color": "white", "label": "PHA_R" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 50,
+      "left": 250,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led3",
+      "top": 5,
+      "left": 370,
+      "attrs": { "color": "red", "label": "SOS" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 110,
+      "left": 330,
+      "attrs": { "volume": "0.5" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_cancel",
+      "top": 255,
+      "left": 320,
+      "attrs": { "color": "red", "label": "CANCEL" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_mode",
+      "top": 345,
+      "left": 320,
+      "attrs": { "color": "blue", "label": "MODE" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd1:VCC", "esp:5V", "red", [ "h40" ] ],
+    [ "lcd1:GND", "esp:GND.1", "black", [ "h35" ] ],
+    [ "lcd1:CS", "esp:10", "purple", [ "h50" ] ],
+    [ "lcd1:RST", "esp:4", "magenta", [ "h45" ] ],
+    [ "lcd1:D/C", "esp:5", "violet", [ "h55" ] ],
+    [ "lcd1:MOSI", "esp:11", "purple", [ "h60" ] ],
+    [ "lcd1:SCK", "esp:12", "purple", [ "h65" ] ],
+    [ "lcd1:LED", "esp:6", "orange", [ "h70" ] ],
+    [ "lcd1:MISO", "esp:13", "purple", [ "h75" ] ],
+
+    [ "imu1:VCC", "esp:3V3.1", "orange", [ "v-10", "h-20", "v-150" ] ],
+    [ "imu1:GND", "esp:GND.1", "black", [ "v10", "h90" ] ],
+    [ "imu1:AD0", "esp:GND.1", "black", [ "v15", "h80" ] ],
+    [ "imu1:SDA", "esp:8", "blue", [ "v-15", "h130" ] ],
+    [ "imu1:SCL", "esp:9", "cyan", [ "v-25", "h140" ] ],
+
+    [ "dht1:VCC", "esp:3V3.1", "orange", [ "v10", "h-40", "v-250" ] ],
+    [ "dht1:GND", "esp:GND.2", "black", [ "v20", "h180" ] ],
+    [ "dht1:SDA", "esp:15", "gold", [ "v15", "h140" ] ],
+
+    [ "ldr1:VCC", "esp:3V3.1", "orange", [ "h-20", "v-370" ] ],
+    [ "ldr1:GND", "esp:GND.2", "black", [ "h190" ] ],
+    [ "ldr1:AO", "esp:7", "gold", [ "h150" ] ],
+
+    [ "esp:1", "r1:1", "green", [ "h40" ] ],
+    [ "r1:2", "led1:A", "green", [ "h20" ] ],
+    [ "led1:C", "esp:GND.2", "black", [ "v350", "h-220" ] ],
+
+    [ "esp:2", "r2:1", "green", [ "h40" ] ],
+    [ "r2:2", "led2:A", "green", [ "h20" ] ],
+    [ "led2:C", "esp:GND.2", "black", [ "v270", "h-220" ] ],
+
+    [ "esp:42", "r3:1", "green", [ "h40" ] ],
+    [ "r3:2", "led3:A", "green", [ "h20" ] ],
+    [ "led3:C", "esp:GND.2", "black", [ "v190", "h-220" ] ],
+
+    [ "esp:41", "bz1:2", "green", [ "h60" ] ],
+    [ "bz1:1", "esp:GND.2", "black", [ "v70", "h-180" ] ],
+
+    [ "esp:40", "btn_cancel:1.l", "green", [ "h60" ] ],
+    [ "btn_cancel:2.l", "esp:GND.2", "black", [ "h-120" ] ],
+
+    [ "esp:39", "btn_mode:1.l", "green", [ "h60" ] ],
+    [ "btn_mode:2.l", "esp:GND.2", "black", [ "h-120" ] ]
+  ],
+  "dependencies": {}
+}
