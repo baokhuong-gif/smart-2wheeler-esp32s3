@@ -25,35 +25,32 @@
 
 ---
 
-## Bảng phân chân bản mạch thật (`SMART 2-WHEELER V5`)
+## Bảng phân chân bản mạch thật (`SMART 2-WHEELER V5` — Sơ đồ mạch nhóm)
 
-> **An toàn phần cứng:** Đã tránh `GPIO 35–37` (Octal PSRAM), `GPIO 19–20` (USB), `GPIO 0/3/45/46` (Strapping), `GPIO 43–44` (UART0) và `GPIO 48` (LED RGB onboard).
+> **An toàn phần cứng:** Đã tránh `GPIO 35–37` (Octal PSRAM), `GPIO 19–20` (USB), `GPIO 43–44` (UART0) và `GPIO 48` (LED RGB onboard).
 
-| Module / Linh kiện | Chân trên module | Nối vào `ESP32-S3` | Nguồn cấp | Ghi chú |
-| --- | --- | --- | --- | --- |
-| **TFT `ILI9341` 2.4"/2.8"** *(SPI3)* | `CS` / `SDI(MOSI)` / `SCK` / `DC` / `RESET` / `LED` | `GPIO 10` / `11` / `12` / `13` / `14` / `4` | **`5V`** (hoặc `3V3` nếu nối tắt `J1`), `GND` | Dashboard 3 Tab RGB565 |
-| **NFC `MFRC522`** *(SPI2)* | `SDA(SS)` / `SCK` / `MOSI` / `MISO` / `RST` | `GPIO 15` / `7` / `16` / `17` / `18` | **CHỈ `3V3`** + `GND` | Tuyệt đối không cấp `5V` |
-| **`MPU-6050` (GY-521)** *(I2C)* | `SDA` / `SCL` / `AD0` | `GPIO 8` / `9` / `GND` | **`3V3`** + `GND` | Địa chỉ `0x68` (đọc 50 Hz) |
-| **`AHT20 + BMP280`** *(I2C)* | `SDA` / `SCL` | `GPIO 8` / `9` | **`3V3`** + `GND` | `0x38` & `0x76`/`0x77` |
-| **`BH1750` (GY-302)** *(I2C)* | `SDA` / `SCL` / `ADDR` | `GPIO 8` / `9` / `GND` | **`3V3`** + `GND` | Địa chỉ `0x23` |
-| **`PIR HC-SR501`** | `OUT` | `GPIO 6` | **`5V`** + `GND` | `OUT` xuất mức `3.3V`, warm-up 45s |
-| **LED Đỏ cảnh báo** | Anode (`+`) qua `R 220Ω` | `GPIO 1` | Cathode → `GND` | SOS / chống trộm / thẻ lạ |
-| **LED Đèn pha 1 & 2** | Anode (`+`) qua `R 220Ω` | `GPIO 2` & `GPIO 5` | Cathode → `GND` | Tự bật khi tối / sương mù |
-| **Còi Buzzer** | Chân điều khiển | `GPIO 21` | Qua `R 1kΩ` + `NPN 2N2222/S8050` + `1N4148` | Chỉnh `USE_ACTIVE_BUZZER` |
-| **Nút Đen (Tab + Bật/Tắt xe)** | 1 chân → GPIO, 1 chân → GND | `GPIO 47` | `GND` | Bấm nhanh: đổi 3 Tab \| Giữ 2.5s: Bật/Tắt xe |
-| **Nút Đỏ (Hủy SOS)** | 1 chân → GPIO, 1 chân → GND | `GPIO 38` | `GND` | Chỉ hủy/tắt SOS xe ngã (`INPUT_PULLUP`) |
+| Nhóm / Linh kiện | Chân trên module | Chân `ESP32-S3` | Ghi chú kỹ thuật |
+| --- | --- | --- | --- |
+| **TFT `ILI9341` (`HSPI 4 MHz`)** | `CS` / `MOSI` / `SCK` / `DC` / `RST` | `10` / `11` / `12` / `13` / `15` | `MISO` không nối (`-1`); `VCC / LED / GND` nối `3.3V / GND` |
+| **Bus I2C (`100 kHz`, timeout `50 ms`)** | `SDA` / `SCL` | `GPIO 8` / `GPIO 9` | Nối song song `MPU6050/6500` (`0x68` đọc thanh ghi trực tiếp), `BH1750` (`0x23`/`0x5C`), `AHT20` (`0x38`), `BMP280` (`0x76`/`0x77`) |
+| **Đèn pha tự động** | `LED_YELLOW (+)` | `GPIO 4` | Điện trở `220Ω–330Ω` về `GND`; tắt cứng khi khóa xe / tắt máy |
+| **Đèn cảnh báo** | `LED_RED (+)` | `GPIO 5` | Điện trở `220Ω–330Ω` về `GND`; báo chống trộm & SOS |
+| **Còi báo động** | `BUZZER_PIN (+)` | `GPIO 6` | `USE_ACTIVE_BUZZER = false` (`tone()`/`noTone()`) |
+| **Nút Đen (`BTN_PAGE`)** | 1 chân ↔ `GND` | `GPIO 16` | Bấm ngắn: đổi 3 Tab \| Giữ `1s`: Khóa/Mở & tắt báo động \| Giữ `3s` (`2.5s` bật): Bật/Tắt xe |
+| **Nút Đỏ (`BTN_CANCEL`)** | 1 chân ↔ `GND` | `GPIO 17` | **CHỈ hủy / tắt SOS** (né `GPIO 48` LED RGB onboard) |
+| **Nút `BOOT` onboard** | Có sẵn trên bo | `GPIO 0` | Điều khiển song song với Nút Đen để test/dự phòng |
+| **Dự phòng `PIR / MH-B`** | `OUT` | `GPIO 7` | Đang tắt (`ENABLE_PIR = false`); tránh `GPIO 6` của còi |
 
 ---
 
-## 7 thư viện Arduino IDE cần cài
+## 4 thư viện Arduino IDE cần cài
 
 1. `Adafruit GFX Library` *(by Adafruit)*
 2. `Adafruit ILI9341` *(by Adafruit)*
-3. `Adafruit MPU6050` *(by Adafruit)*
-4. `Adafruit AHTX0` *(by Adafruit)*
-5. `Adafruit BMP280 Library` *(by Adafruit)*
-6. `BH1750` *(by Christopher Laws)*
-7. `MFRC522` *(by GithubCommunity)*
+3. `Adafruit AHTX0` *(by Adafruit)*
+4. `Adafruit BMP280 Library` *(by Adafruit)*
+
+*(MPU6050/MPU6500 và BH1750 đọc thanh ghi I2C trực tiếp trong code — không cần cài thêm thư viện ngoài và không kén `WHO_AM_I`.)*
 
 **Cấu hình Board (`ESP32-S3-DevKitC-1 N16R8`):** `ESP32S3 Dev Module` · `Flash Size: 16MB (128Mb)` · `PSRAM: OPI PSRAM` · cắm cổng USB-C **`UART`**.
 

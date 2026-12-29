@@ -4,70 +4,60 @@ File code chính (mở bằng Arduino IDE): [Smart_2Wheeler_ESP32S3_Real.ino](Sm
 
 ---
 
-## 1. Bảng nối chân thực tế (`ESP32-S3-DevKitC-1 N16R8`)
+## 1. Bảng nối chân thực tế của nhóm (`ESP32-S3-DevKitC-1 N16R8`)
 
-> **An toàn phần cứng:** Đã dời Nút Đỏ `BTN_CANCEL` từ `GPIO 48` (dính LED RGB onboard) sang **`GPIO 38`** và né toàn bộ chân `GPIO 35–37` (PSRAM), `19–20` (USB), `0/3/45/46` (Strapping), `43–44` (UART0).
-
-| Module / Linh kiện | Chân trên module | Nối vào `ESP32-S3` | Nguồn cấp | Ghi chú |
-| --- | --- | --- | --- | --- |
-| **TFT `ILI9341` 2.4"/2.8"** *(SPI3)* | `CS` / `SDI(MOSI)` / `SCK` / `DC` / `RESET` / `LED` | `GPIO 10` / `11` / `12` / `13` / `14` / `4` | **`5V`** (hoặc `3V3` nếu đã nối tắt `J1`), `GND` | `SDO(MISO)` không cần nối |
-| **NFC `MFRC522`** *(SPI2)* | `SDA(SS)` / `SCK` / `MOSI` / `MISO` / `RST` | `GPIO 15` / `7` / `16` / `17` / `18` | **CHỈ `3V3`** + `GND` | **Tuyệt đối không cấp 5V!** |
-| **`MPU-6050` (GY-521)** *(I2C)* | `SDA` / `SCL` / `AD0` | `GPIO 8` / `9` / `GND` | **`3V3`** + `GND` | Địa chỉ `0x68` |
-| **`AHT20 + BMP280`** *(I2C)* | `SDA` / `SCL` | `GPIO 8` / `9` | **`3V3`** + `GND` | Địa chỉ `0x38` & `0x76`/`0x77` |
-| **`BH1750` (GY-302)** *(I2C)* | `SDA` / `SCL` / `ADDR` | `GPIO 8` / `9` / `GND` | **`3V3`** + `GND` | Địa chỉ `0x23` |
-| **`PIR HC-SR501`** | `OUT` | `GPIO 6` | **`5V`** + `GND` | `OUT` xuất mức 3.3V an toàn |
-| **LED Đỏ cảnh báo** | Anode (`+`) qua `R 220Ω` | `GPIO 1` | Cathode → `GND` | Báo SOS / chống trộm / thẻ lạ |
-| **LED Đèn pha 1 & 2** | Anode (`+`) qua `R 220Ω` mỗi bóng | `GPIO 2` & `GPIO 5` | Cathode → `GND` | Tự bật khi tối / sương mù |
-| **Còi Buzzer** | Chân điều khiển | `GPIO 21` | Qua `R 1kΩ` + `NPN 2N2222/S8050` + `1N4148` | Chỉnh `USE_ACTIVE_BUZZER` trong code |
-| **Nút Đen (Tab + Bật/Tắt xe)** | 1 chân → GPIO, 1 chân → GND | `GPIO 47` | `GND` | **Bấm nhanh:** đổi 3 Tab \| **Nhấn giữ 2.5s:** Bật/Tắt xe (`INPUT_PULLUP`) |
-| **Nút Đỏ (Hủy SOS)** | 1 chân → GPIO, 1 chân → GND | `GPIO 38` | `GND` | Chỉ hủy/tắt SOS xe ngã (`INPUT_PULLUP`) |
+| Nhóm / Linh kiện | Chân trên module | Chân `ESP32-S3` | Ghi chú kỹ thuật |
+| --- | --- | --- | --- |
+| **TFT `ILI9341` (`HSPI 4 MHz`)** | `CS` / `MOSI(SDI)` / `SCK` / `DC(RS)` / `RST` | `GPIO 10` / `11` / `12` / `13` / `15` | `MISO (SDO)` không nối (`-1`); `VCC / LED / GND` nối nguồn `3.3V / GND` *(kiểm tra jumper `3.3V/5V` trên mạch TFT)* |
+| **Bus I2C chung (`100 kHz`, timeout `50 ms`)** | `SDA` / `SCL` | `GPIO 8` / `GPIO 9` | Nối song song cả 4 cảm biến I2C, nguồn `3.3V` / `GND` |
+| ↳ **`MPU6050 / MPU6500`** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Địa chỉ `0x68` (đọc thanh ghi trực tiếp, không kén `WHO_AM_I`) |
+| ↳ **`BH1750` (Lux)** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Tự quét `0x23` hoặc `0x5C` (đọc I2C trực tiếp) |
+| ↳ **`AHT20` (Nhiệt / Ẩm)** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Thư viện `Adafruit_AHTX0` (`Wire`) |
+| ↳ **`BMP280` (Áp suất / Nhiệt)** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Tự quét `0x76` hoặc `0x77` |
+| **Đèn pha tự động** | `LED_YELLOW (+)` | `GPIO 4` | Nối tiếp điện trở `220Ω–330Ω` về `GND`; tắt cứng khi khóa xe / tắt máy |
+| **Đèn cảnh báo** | `LED_RED (+)` | `GPIO 5` | Nối tiếp điện trở `220Ω–330Ω` về `GND`; báo chống trộm & SOS |
+| **Còi báo động** | `BUZZER_PIN (+)` | `GPIO 6` | `USE_ACTIVE_BUZZER = false` (`tone()`/`noTone()`, an toàn cho còi thụ động, còi chủ động vẫn kêu) |
+| **Nút Đen (`BTN_PAGE`)** | 1 chân / chéo góc ↔ `GND` | `GPIO 16` | `INPUT_PULLUP` nội: **Bấm ngắn (`<1s`):** đổi 3 Tab \| **Giữ `1s–3s` (thả):** Khóa/Mở & tắt báo động \| **Giữ `≥3s` (`2.5s` khi tắt):** Bật/Tắt xe |
+| **Nút Đỏ (`BTN_CANCEL`)** | 1 chân / chéo góc ↔ `GND` | `GPIO 17` | `INPUT_PULLUP` nội: **CHỈ hủy / tắt SOS** (né `GPIO 48` LED RGB onboard) |
+| **Nút `BOOT` onboard** | Có sẵn trên bo | `GPIO 0` | Điều khiển song song y hệt **Nút Đen** để test / dự phòng |
+| **Dự phòng `PIR / MH-B`** | `OUT` | `GPIO 7` | Đang tắt (`ENABLE_PIR = false`); tránh `GPIO 6` của còi |
 
 ---
 
-## 2. Cài đặt Arduino IDE & 7 thư viện cần thiết
+## 2. Cài đặt Arduino IDE & 4 thư viện cần thiết
 
-### Bước 1: Cài gói board ESP32
-- Trong Arduino IDE → `File → Preferences` → dán vào *Additional Boards Manager URLs*:
-  `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-- Mở **Boards Manager** → tìm **`esp32`** (by *Espressif Systems*) → **Install**.
+*(Nhờ `MPU6050/MPU6500` và `BH1750` đọc thanh ghi I2C trực tiếp trong code, bạn chỉ cần cài đúng **4 thư viện** trong Library Manager `Ctrl + Shift + I`!)*
 
-### Bước 2: Cài đúng 7 thư viện trong Library Manager (`Ctrl + Shift + I`)
 1. **`Adafruit GFX Library`** *(by Adafruit)*
 2. **`Adafruit ILI9341`** *(by Adafruit)*
-3. **`Adafruit MPU6050`** *(by Adafruit)*
-4. **`Adafruit AHTX0`** *(by Adafruit)*
-5. **`Adafruit BMP280 Library`** *(by Adafruit)*
-6. **`BH1750`** *(by Christopher Laws)*
-7. **`MFRC522`** *(by GithubCommunity)*
+3. **`Adafruit AHTX0`** *(by Adafruit)*
+4. **`Adafruit BMP280 Library`** *(by Adafruit)*
 
 *(Khi hỏi cài thư viện phụ thuộc như `Adafruit BusIO` / `Adafruit Unified Sensor`, chọn **Install All**.)*
 
-### Bước 3: Chọn cấu hình Board chuẩn cho `ESP32-S3-DevKitC-1 (N16R8)`
-Cắm **cáp USB Type-C truyền dữ liệu** vào cổng ghi chữ **`UART` / `COM`** trên bo, rồi chọn trong menu **Tools**:
+### Cấu hình Board trong menu `Tools` (`ESP32-S3-DevKitC-1 N16R8`)
+Cắm **cáp USB Type-C truyền dữ liệu** vào cổng **`UART` / `COM`**, chọn:
 - **Board:** `ESP32S3 Dev Module`
 - **Flash Size:** `16MB (128Mb)`
 - **PSRAM:** `OPI PSRAM`
-- **Partition Scheme:** `Default 4MB with spiffs` (hoặc `16M Flash (3MB APP/9.9MB FATFS)`)
-- **Port:** chọn đúng cổng `COMx` mới xuất hiện (nếu không hiện COM, cài driver `CH340` / `CP210x`).
+- **USB CDC On Boot:** `Disabled` *(nếu cắm cổng `UART`)* hoặc `Enabled` *(nếu cắm cổng `USB` OTG)*
+- **Port:** chọn cổng `COMx` tương ứng.
 
 ---
 
-## 3. Các bước kiểm tra lần nạp đầu tiên (rất quan trọng!)
+## 3. Cách sử dụng 2 nút (và nút `BOOT` dự phòng)
 
-1. **Mở Serial Monitor (`115200 baud`) ngay sau khi nạp:**
-   - Code tích hợp sẵn **I2C Scanner**, sẽ in ngay danh sách 4 địa chỉ I2C tìm thấy:
-     - `0x23` (`BH1750`)
-     - `0x38` (`AHT20`)
-     - `0x68` (`MPU-6050`)
-     - `0x76` hoặc `0x77` (`BMP280`)
-   - Nếu thiếu địa chỉ nào → kiểm tra lại mối hàn header hoặc dây `SDA (8)` / `SCL (9)` / `3V3` của đúng module đó.
-2. **Đăng ký thẻ NFC chủ xe thật của bạn:**
-   - Quẹt thẻ trắng / móc khóa xanh của bạn vào `MFRC522` → Serial Monitor sẽ in sẵn dòng dạng:
-     `[NFC] Dong copy-paste lam OWNER_UID_1: {0xA3, 0x1F, 0x92, 0x0B};`
-   - Copy cụm `{...}` đó dán thay vào mảng `OWNER_UID_1[]` trong file `.ino` rồi bấm **Upload** lại là thẻ của bạn thành thẻ chủ xe!
-3. **Kiểm tra loại còi chíp:**
-   - Nếu cấp nguồn thấy còi chỉ kêu *tạch tạch* thay vì hú to → đổi dòng `USE_ACTIVE_BUZZER = true;` thành **`false`** (vì bạn mua còi xung thụ động).
-4. **Mẹo test nhanh trên bàn (không phải đợi lâu):**
-   - Tạm đổi `PIR_WARMUP_MS = 5000;` (thay vì `45000`) và `SOS_DURATION_SEC = 10;` (thay vì `60`). Khi xong báo cáo nhớ trả lại giá trị gốc!
-5. **Bật gửi cảnh báo SOS qua Telegram (tùy chọn sau này):**
-   - Đổi `#define ENABLE_TELEGRAM_SOS 0` → `1` và điền `WIFI_SSID`, `WIFI_PASS`, `TG_BOT_TOKEN`, `TG_CHAT_ID` (không cần cài thêm thư viện ngoài).
+- **Nút Đen (`GPIO 16`) / Nút `BOOT` (`GPIO 0`):**
+  - **Bấm nhanh (`< 1s`):** Chuyển đổi 3 trang (*Tổng quan → Môi trường & Đèn → An toàn & Góc*).
+  - **Nhấn giữ `1s` (nghe 1 tiếng bíp nhỏ rồi thả ra trước `3s`):** **Khóa / Mở khóa chống trộm** (hoặc **tắt còi chống trộm** nếu đang hú).
+  - **Nhấn giữ `3s` (không cần đợi thả, đang mở khóa & không SOS):** **Tắt xe (Standby)** — tắt đèn pha, tắt SOS, hiện `XE DA TAT MAY` trong 2.2s rồi tắt hiển thị màn hình (`ILI9341_DISPOFF`).
+  - **Khi xe đang TẮT:** Nhấn giữ **`2.5s`** để **Bật lại xe** (`DA BAT XE!`).
+- **Nút Đỏ (`GPIO 17`):** **CHỈ dùng để hủy đếm ngược / tắt còi SOS** khi xe ngã (không tắt được báo động chống trộm).
+
+---
+
+## 4. Kiểm tra lần nạp đầu tiên
+1. Mở **Serial Monitor (`115200 baud`)** sau khi nạp → kiểm tra **I2C Scanner** báo đủ 4 thiết bị: `0x68` (`MPU6050/6500` kèm mã `WHO_AM_I`), `0x23`/`0x5C` (`BH1750`), `0x38` (`AHT20`), `0x76`/`0x77` (`BMP280`).
+2. Nếu muốn test nhanh SOS không phải chờ 60 giây: đổi `SOS_DURATION_SEC = 10;`, test xong trả về `60`.
+3. Khi nhóm gắn thêm `PIR` vào `GPIO 7`: chỉ cần đổi `ENABLE_PIR = true;` là tự chuyển sang chống trộm xác nhận kép `PIR + MPU`.
+4. Muốn bật gửi cảnh báo SOS qua Telegram: đổi `#define ENABLE_TELEGRAM_SOS 0` → `1` và điền thông tin Wi-Fi / Bot.
