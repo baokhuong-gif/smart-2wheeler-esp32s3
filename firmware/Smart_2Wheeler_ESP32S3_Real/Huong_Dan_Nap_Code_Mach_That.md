@@ -8,7 +8,7 @@ File code chính (mở bằng Arduino IDE): [Smart_2Wheeler_ESP32S3_Real.ino](Sm
 
 | Nhóm / Linh kiện | Chân trên module | Chân `ESP32-S3` | Ghi chú kỹ thuật |
 | --- | --- | --- | --- |
-| **TFT `ILI9341` (`HSPI 4 MHz`)** | `CS` / `MOSI(SDI)` / `SCK` / `DC(RS)` / `RST` | `GPIO 10` / `11` / `12` / `13` / `15` | `MISO (SDO)` không nối (`-1`); `VCC / LED / GND` nối nguồn `3.3V / GND` *(kiểm tra jumper `3.3V/5V` trên mạch TFT)* |
+| **TFT `ILI9341` (`HSPI 4 MHz`, ngang `320×240`)** | `CS` / `MOSI(SDI)` / `SCK` / `DC(RS)` / `RST` | `GPIO 10` / `11` / `12` / `13` / `15` | `MISO (SDO)` không nối (`-1`); `TFT_ROTATION = 1` (đổi `3` nếu lắp ngược 180°); `VCC / LED / GND` nối nguồn `3.3V / GND` *(kiểm tra jumper `3.3V/5V` trên mạch TFT)* |
 | **Bus I2C chung (`100 kHz`, timeout `50 ms`)** | `SDA` / `SCL` | `GPIO 8` / `GPIO 9` | Nối song song cả 4 cảm biến I2C, nguồn `3.3V` / `GND` |
 | ↳ **`MPU6050 / MPU6500`** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Địa chỉ `0x68` (đọc thanh ghi trực tiếp, không kén `WHO_AM_I`) |
 | ↳ **`BH1750` (Lux)** | `VCC, GND, SDA, SCL` | `3.3V, GND, 8, 9` | Tự quét `0x23` hoặc `0x5C` (đọc I2C trực tiếp) |
@@ -17,7 +17,7 @@ File code chính (mở bằng Arduino IDE): [Smart_2Wheeler_ESP32S3_Real.ino](Sm
 | **Đèn pha tự động** | `LED_YELLOW (+)` | `GPIO 4` | Nối tiếp điện trở `220Ω–330Ω` về `GND`; tắt cứng khi khóa xe / tắt máy |
 | **Đèn cảnh báo** | `LED_RED (+)` | `GPIO 5` | Nối tiếp điện trở `220Ω–330Ω` về `GND`; báo chống trộm & SOS |
 | **Còi báo động** | `BUZZER_PIN (+)` | `GPIO 6` | `USE_ACTIVE_BUZZER = false` (`tone()`/`noTone()`, an toàn cho còi thụ động, còi chủ động vẫn kêu) |
-| **Nút Đen (`BTN_PAGE`)** | 1 chân / chéo góc ↔ `GND` | `GPIO 16` | `INPUT_PULLUP` nội: **Bấm ngắn (`<1s`):** đổi 3 Tab \| **Giữ `1s–3s` (thả):** Khóa/Mở & tắt báo động \| **Giữ `≥3s` (`2.5s` khi tắt):** Bật/Tắt xe |
+| **Nút Đen (`BTN_PAGE`)** | 1 chân / chéo góc ↔ `GND` | `GPIO 16` | `INPUT_PULLUP` nội: **Bấm ngắn (`<1s`):** đổi 2 Tab (`LAI XE` ↔ `THONG SO`) \| **Giữ `1s–3s` (thả):** Khóa/Mở & tắt báo động \| **Giữ `≥3s` (`2.5s` khi tắt):** Bật/Tắt xe |
 | **Nút Đỏ (`BTN_CANCEL`)** | 1 chân / chéo góc ↔ `GND` | `GPIO 17` | `INPUT_PULLUP` nội: **CHỈ hủy / tắt SOS** (né `GPIO 48` LED RGB onboard) |
 | **Nút `BOOT` onboard** | Có sẵn trên bo | `GPIO 0` | Điều khiển song song y hệt **Nút Đen** để test / dự phòng |
 | **Dự phòng `PIR / MH-B`** | `OUT` | `GPIO 7` | Đang tắt (`ENABLE_PIR = false`); tránh `GPIO 6` của còi |
@@ -48,7 +48,9 @@ Cắm **cáp USB Type-C truyền dữ liệu** vào cổng **`UART` / `COM`**, c
 ## 3. Cách sử dụng 2 nút (và nút `BOOT` dự phòng)
 
 - **Nút Đen (`GPIO 16`) / Nút `BOOT` (`GPIO 0`):**
-  - **Bấm nhanh (`< 1s`):** Chuyển đổi 3 trang (*Tổng quan → Môi trường & Đèn → An toàn & Góc*).
+  - **Bấm nhanh (`< 1s`):** Chuyển đổi **2 Tab ngang `320×240`**:
+    1. **`LAI XE`:** Đồng hồ đo độ nghiêng bán nguyệt **`-90°` đến `+90°`** (cập nhật mượt `10 Hz`, vùng đỏ cảnh báo ngã `55°–90°`, lưu góc nghiêng cực đại `MAX`, hiển thị độ dốc `DOC`), thẻ **cảm biến ánh sáng `BH1750` (Lux + thanh mức + trạng thái đèn pha)**, thẻ Nhiệt/Ẩm và trạng thái Khóa/SOS.
+    2. **`THONG SO`:** Hàng trên gồm 3 thẻ **Nhiệt/Ẩm/Điểm sương**, **Ánh sáng `BH1750` (Lux + Đèn pha)**, **Áp suất/Độ cao tương đối**; hàng dưới là thẻ **Chống trộm** toàn chiều ngang (trạng thái khóa, lệch góc, thanh rung `0/4` và tình trạng 4 cảm biến I2C).
   - **Nhấn giữ `1s` (nghe 1 tiếng bíp nhỏ rồi thả ra trước `3s`):** **Khóa / Mở khóa chống trộm** (hoặc **tắt còi chống trộm** nếu đang hú).
   - **Nhấn giữ `3s` (không cần đợi thả, đang mở khóa & không SOS):** **Tắt xe (Standby)** — tắt đèn pha, tắt SOS, hiện `XE DA TAT MAY` trong 2.2s rồi tắt hiển thị màn hình (`ILI9341_DISPOFF`).
   - **Khi xe đang TẮT:** Nhấn giữ **`2.5s`** để **Bật lại xe** (`DA BAT XE!`).

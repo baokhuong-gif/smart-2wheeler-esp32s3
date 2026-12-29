@@ -31,12 +31,12 @@
 
 | Nhóm / Linh kiện | Chân trên module | Chân `ESP32-S3` | Ghi chú kỹ thuật |
 | --- | --- | --- | --- |
-| **TFT `ILI9341` (`HSPI 4 MHz`)** | `CS` / `MOSI` / `SCK` / `DC` / `RST` | `10` / `11` / `12` / `13` / `15` | `MISO` không nối (`-1`); `VCC / LED / GND` nối `3.3V / GND` |
+| **TFT `ILI9341` (`HSPI 4 MHz`, ngang `320×240`)** | `CS` / `MOSI` / `SCK` / `DC` / `RST` | `10` / `11` / `12` / `13` / `15` | `MISO` không nối (`-1`); `TFT_ROTATION = 1` (2 Tab `LAI XE` & `THONG SO`, đồng hồ độ nghiêng + thông số Lux `BH1750`); `VCC / LED / GND` nối `3.3V / GND` |
 | **Bus I2C (`100 kHz`, timeout `50 ms`)** | `SDA` / `SCL` | `GPIO 8` / `GPIO 9` | Nối song song `MPU6050/6500` (`0x68` đọc thanh ghi trực tiếp), `BH1750` (`0x23`/`0x5C`), `AHT20` (`0x38`), `BMP280` (`0x76`/`0x77`) |
 | **Đèn pha tự động** | `LED_YELLOW (+)` | `GPIO 4` | Điện trở `220Ω–330Ω` về `GND`; tắt cứng khi khóa xe / tắt máy |
 | **Đèn cảnh báo** | `LED_RED (+)` | `GPIO 5` | Điện trở `220Ω–330Ω` về `GND`; báo chống trộm & SOS |
 | **Còi báo động** | `BUZZER_PIN (+)` | `GPIO 6` | `USE_ACTIVE_BUZZER = false` (`tone()`/`noTone()`) |
-| **Nút Đen (`BTN_PAGE`)** | 1 chân ↔ `GND` | `GPIO 16` | Bấm ngắn: đổi 3 Tab \| Giữ `1s`: Khóa/Mở & tắt báo động \| Giữ `3s` (`2.5s` bật): Bật/Tắt xe |
+| **Nút Đen (`BTN_PAGE`)** | 1 chân ↔ `GND` | `GPIO 16` | Bấm ngắn: đổi 2 Tab (`LAI XE` ↔ `THONG SO`) \| Giữ `1s`: Khóa/Mở & tắt báo động \| Giữ `3s` (`2.5s` bật): Bật/Tắt xe |
 | **Nút Đỏ (`BTN_CANCEL`)** | 1 chân ↔ `GND` | `GPIO 17` | **CHỈ hủy / tắt SOS** (né `GPIO 48` LED RGB onboard) |
 | **Nút `BOOT` onboard** | Có sẵn trên bo | `GPIO 0` | Điều khiển song song với Nút Đen để test/dự phòng |
 | **Dự phòng `PIR / MH-B`** | `OUT` | `GPIO 7` | Đang tắt (`ENABLE_PIR = false`); tránh `GPIO 6` của còi |
@@ -54,7 +54,7 @@
 
 **Cấu hình Board (`ESP32-S3-DevKitC-1 N16R8`):** `ESP32S3 Dev Module` · `Flash Size: 16MB (128Mb)` · `PSRAM: OPI PSRAM` · cắm cổng USB-C **`UART`**.
 
-Chi tiết kiểm tra **I2C Scanner**, cách copy **UID thẻ NFC thật** và tùy chọn bật **Telegram SOS** (`ENABLE_TELEGRAM_SOS 1`): xem [`firmware/Smart_2Wheeler_ESP32S3_Real/Huong_Dan_Nap_Code_Mach_That.md`](firmware/Smart_2Wheeler_ESP32S3_Real/Huong_Dan_Nap_Code_Mach_That.md).
+Chi tiết kiểm tra **I2C Scanner**, cách dùng 2 nút nhấn và tùy chọn bật **Telegram SOS** (`ENABLE_TELEGRAM_SOS 1`): xem [`firmware/Smart_2Wheeler_ESP32S3_Real/Huong_Dan_Nap_Code_Mach_That.md`](firmware/Smart_2Wheeler_ESP32S3_Real/Huong_Dan_Nap_Code_Mach_That.md).
 
 ---
 
