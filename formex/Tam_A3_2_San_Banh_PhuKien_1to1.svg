@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">
+<rect x="0.00" y="0.00" width="420.00" height="297.00" fill="#FFFFFF" stroke="#263238" stroke-width="0.59"/>
+<rect x="10.00" y="10.00" width="190.00" height="76.00" fill="#FFFDF5" stroke="#111" stroke-width="0.45"/>
+<rect x="16.00" y="20.00" width="165.00" height="55.00" fill="#E3F2FD" stroke="#1565C0" stroke-width="0.35" stroke-dasharray="2.5 1.5"/>
+<rect x="170.00" y="38.00" width="21.00" height="16.00" fill="#BBDEFB" stroke="#0D47A1" stroke-width="0.45"/>
+<text x="98.00" y="42.00" font-family="Arial, sans-serif" font-size="4.83" fill="#0D47A1" text-anchor="middle" font-weight="bold">M5: Sàn đỡ mạch (190 × 76 mm)</text>
+<text x="98.00" y="56.00" font-family="Arial, sans-serif" font-size="3.78" fill="#1565C0" text-anchor="middle" font-weight="normal">Khung đứt: MB-102 (165×55) | Ô xanh phải: MPU-6050 (X→)</text>
+<rect x="212.00" y="10.00" width="175.00" height="86.00" fill="#FFF8E1" stroke="#111" stroke-width="0.45"/>
+<line x1="222.00" y1="10.00" x2="222.00" y2="96.00" stroke="#E65100" stroke-width="0.35" stroke-dasharray="2.5 1.5"/>
+<text x="304.00" y="48.00" font-family="Arial, sans-serif" font-size="4.83" fill="#E65100" text-anchor="middle" font-weight="bold">M6: Nắp yên mở bản lề</text>
+<text x="304.00" y="62.00" font-family="Arial, sans-serif" font-size="3.99" fill="#555" text-anchor="middle" font-weight="normal">175 × 86 mm (dán bản lề mép trái)</text>
+<rect x="393.00" y="10.00" width="17.00" height="86.00" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="401.50" cy="84.00" r="2.50" fill="#FFF" stroke="#C62828" stroke-width="0.45"/>
+<text x="401.50" y="52.00" font-family="Arial, sans-serif" font-size="3.57" fill="#37474F" text-anchor="middle" font-weight="bold">M13a</text>
+<rect x="10.00" y="174.00" width="86.00" height="17.00" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="22.00" cy="182.50" r="2.50" fill="#FFF" stroke="#C62828" stroke-width="0.45"/>
+<text x="58.00" y="185.00" font-family="Arial, sans-serif" font-size="3.57" fill="#37474F" text-anchor="middle" font-weight="bold">M13b: Phuộc 86×17</text>
+<rect x="10.00" y="94.00" width="76.00" height="75.00" fill="#FFFDF5" stroke="#111" stroke-width="0.45"/>
+<rect x="18.00" y="112.00" width="60.00" height="40.00" fill="#E3F2FD" stroke="#1565C0" stroke-width="0.35" stroke-dasharray="2.5 1.5"/>
+<text x="48.00" y="106.00" font-family="Arial, sans-serif" font-size="3.99" fill="#0D47A1" text-anchor="middle" font-weight="bold">M7: Yếm NFC 76×75</text>
+<text x="48.00" y="134.00" font-family="Arial, sans-serif" font-size="3.57" fill="#1565C0" text-anchor="middle" font-weight="bold">MFRC522 (60×40)</text>
+<rect x="94.00" y="94.00" width="76.00" height="58.00" fill="#FFFDF5" stroke="#111" stroke-width="0.45"/>
+<rect x="123.00" y="124.00" width="18.00" height="12.00" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="132.00" y="110.00" font-family="Arial, sans-serif" font-size="3.99" fill="#0D47A1" text-anchor="middle" font-weight="bold">M8: Đuôi 76×58</text>
+<text x="132.00" y="146.00" font-family="Arial, sans-serif" font-size="3.57" fill="#C62828" text-anchor="middle" font-weight="bold">USB-C 18×12</text>
+<rect x="178.00" y="104.00" width="180.00" height="32.00" fill="#FFF8E1" stroke="#111" stroke-width="0.45"/>
+<rect x="194.00" y="117.00" width="6.00" height="6.00" fill="#CFD8DC" stroke="#C62828" stroke-width="0.45"/>
+<rect x="336.00" y="117.00" width="6.00" height="6.00" fill="#FFCDD2" stroke="#C62828" stroke-width="0.45"/>
+<text x="268.00" y="119.00" font-family="Arial, sans-serif" font-size="4.20" fill="#0D47A1" text-anchor="middle" font-weight="bold">M10: Tay lái 180 × 32 mm</text>
+<text x="268.00" y="131.00" font-family="Arial, sans-serif" font-size="3.57" fill="#C62828" text-anchor="middle" font-weight="normal">2 lỗ nút nhấn 6×6 mm (trái/phải)</text>
+<rect x="366.00" y="104.00" width="45.00" height="76.00" fill="#E1F5FE" stroke="#111" stroke-width="0.45"/>
+<rect x="383.00" y="136.00" width="10.00" height="12.00" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="388.50" y="120.00" font-family="Arial, sans-serif" font-size="3.57" fill="#01579B" text-anchor="middle" font-weight="bold">M9: 76×45</text>
+<text x="388.50" y="160.00" font-family="Arial, sans-serif" font-size="3.57" fill="#C62828" text-anchor="middle" font-weight="bold">BH1750</text>
+<text x="388.50" y="170.00" font-family="Arial, sans-serif" font-size="3.57" fill="#C62828" text-anchor="middle" font-weight="bold">12×10</text>
+<rect x="100.00" y="157.00" width="90.00" height="35.00" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<rect x="107.00" y="157.00" width="76.00" height="8.00" fill="#FFFFFF" stroke="#C62828" stroke-width="0.45"/>
+<text x="145.00" y="180.00" font-family="Arial, sans-serif" font-size="3.78" fill="#37474F" text-anchor="middle" font-weight="bold">M12a: Đế 90×35</text>
+<rect x="196.00" y="144.00" width="90.00" height="35.00" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<rect x="203.00" y="144.00" width="76.00" height="8.00" fill="#FFFFFF" stroke="#C62828" stroke-width="0.45"/>
+<text x="241.00" y="167.00" font-family="Arial, sans-serif" font-size="3.78" fill="#37474F" text-anchor="middle" font-weight="bold">M12b: Đế 90×35</text>
+<circle cx="58.00" cy="243.50" r="47.50" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="58.00" cy="243.50" r="30.00" fill="#FFFFFF" stroke="#546E7A" stroke-width="0.35" stroke-dasharray="2 1.5"/>
+<circle cx="58.00" cy="243.50" r="2.50" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="58.00" y="240.00" font-family="Arial, sans-serif" font-size="4.20" fill="#0D47A1" text-anchor="middle" font-weight="bold">M11-1: Bánh Ø95</text>
+<text x="58.00" y="252.00" font-family="Arial, sans-serif" font-size="3.57" fill="#555" text-anchor="middle" font-weight="normal">(ghép đôi = 10mm)</text>
+<circle cx="158.00" cy="243.50" r="47.50" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="158.00" cy="243.50" r="30.00" fill="#FFFFFF" stroke="#546E7A" stroke-width="0.35" stroke-dasharray="2 1.5"/>
+<circle cx="158.00" cy="243.50" r="2.50" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="158.00" y="240.00" font-family="Arial, sans-serif" font-size="4.20" fill="#0D47A1" text-anchor="middle" font-weight="bold">M11-2: Bánh Ø95</text>
+<text x="158.00" y="252.00" font-family="Arial, sans-serif" font-size="3.57" fill="#555" text-anchor="middle" font-weight="normal">(ghép đôi = 10mm)</text>
+<circle cx="258.00" cy="243.50" r="47.50" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="258.00" cy="243.50" r="30.00" fill="#FFFFFF" stroke="#546E7A" stroke-width="0.35" stroke-dasharray="2 1.5"/>
+<circle cx="258.00" cy="243.50" r="2.50" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="258.00" y="240.00" font-family="Arial, sans-serif" font-size="4.20" fill="#0D47A1" text-anchor="middle" font-weight="bold">M11-3: Bánh Ø95</text>
+<text x="258.00" y="252.00" font-family="Arial, sans-serif" font-size="3.57" fill="#555" text-anchor="middle" font-weight="normal">(ghép đôi = 10mm)</text>
+<circle cx="358.00" cy="243.50" r="47.50" fill="#ECEFF1" stroke="#111" stroke-width="0.45"/>
+<circle cx="358.00" cy="243.50" r="30.00" fill="#FFFFFF" stroke="#546E7A" stroke-width="0.35" stroke-dasharray="2 1.5"/>
+<circle cx="358.00" cy="243.50" r="2.50" fill="#FFEBEE" stroke="#C62828" stroke-width="0.45"/>
+<text x="358.00" y="240.00" font-family="Arial, sans-serif" font-size="4.20" fill="#0D47A1" text-anchor="middle" font-weight="bold">M11-4: Bánh Ø95</text>
+<text x="358.00" y="252.00" font-family="Arial, sans-serif" font-size="3.57" fill="#555" text-anchor="middle" font-weight="normal">(ghép đôi = 10mm)</text>
+<rect x="292.00" y="184.00" width="100.00" height="7.00" fill="#E3F2FD" stroke="#0D47A1" stroke-width="0.45"/>
+<line x1="292.00" y1="184.00" x2="292.00" y2="191.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="302.00" y1="184.00" x2="302.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="312.00" y1="184.00" x2="312.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="322.00" y1="184.00" x2="322.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="332.00" y1="184.00" x2="332.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="342.00" y1="184.00" x2="342.00" y2="191.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="352.00" y1="184.00" x2="352.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="362.00" y1="184.00" x2="362.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="372.00" y1="184.00" x2="372.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="382.00" y1="184.00" x2="382.00" y2="188.00" stroke="#0D47A1" stroke-width="0.35"/>
+<line x1="392.00" y1="184.00" x2="392.00" y2="191.00" stroke="#0D47A1" stroke-width="0.35"/>
+<text x="342.00" y="181.00" font-family="Arial, sans-serif" font-size="3.57" fill="#0D47A1" text-anchor="middle" font-weight="bold">Chuẩn 100 mm</text>
+</svg>

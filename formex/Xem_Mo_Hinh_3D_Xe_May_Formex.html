@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mô hình 3D Xe máy Formex 5mm — SMART 2-WHEELER V5</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e2e8f0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
+  header h1 { font-size: 16px; color: #38bdf8; }
+  .sub { font-size: 12px; color: #94a3b8; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-weight: 600; transition: 0.15s; }
+  button:hover { background: #475569; }
+  button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  button.warn.active { background: #dc2626; border-color: #f87171; }
+  .stage { position: relative; flex: 1; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud { position: absolute; left: 14px; bottom: 14px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.6; max-width: 340px; pointer-events: none; }
+  .hud b { color: #38bdf8; }
+  .legend { position: absolute; right: 14px; bottom: 14px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.65; pointer-events: none; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MÔ HÌNH 3D XE MÁY FORMEX 5mm — SMART 2-WHEELER V5</h1>
+    <div class="sub">Kích thước: 320 × 86 × 225 mm · Kéo chuột để xoay 360° · Cuộn để phóng to/thu nhỏ</div>
+  </div>
+  <div class="controls">
+    <button id="btnSeat" class="active">Mở yên xe</button>
+    <button id="btnXray" class="active">X-Ray vách hông</button>
+    <button id="btnLabels" class="active">Chú thích</button>
+    <button id="btnTilt0" class="active">Đứng 0°</button>
+    <button id="btnTilt30">Nghiêng 30°</button>
+    <button id="btnTilt60" class="warn">Ngã 60° (SOS)</button>
+    <button id="btnReset">Góc mặc định</button>
+  </div>
+</header>
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div><b>Trạng thái mô phỏng:</b> <span id="statusTxt">Đứng thẳng 0° (An toàn)</span></div>
+    <div><b>Khoang mạch lọt lòng:</b> 190 × 76 × 75 mm (đủ rộng cho MB-102 + ESP32-S3 + dây Dupont 20cm)</div>
+    <div><b>Trục MPU-6050:</b> Trục X hướng mũi xe, Y sang ngang → Roll đo nghiêng trái/phải.</div>
+  </div>
+  <div class="legend">
+    <div><span class="dot" style="background:#f8f5e6;border:1px solid #94a3b8"></span>Bìa Formex trắng 5mm</div>
+    <div><span class="dot" style="background:#fbbf24"></span>Yên mở bản lề (M6)</div>
+    <div><span class="dot" style="background:#2563eb"></span>MPU-6050 / MFRC522 / BH1750</div>
+    <div><span class="dot" style="background:#dc2626"></span>TFT ILI9341 / LED Đỏ / Nút SOS</div>
+    <div><span class="dot" style="background:#9333ea"></span>AHT20 + BMP280 (khe gió)</div>
+    <div><span class="dot" style="background:#f59e0b"></span>PIR HC-SR501 / Đèn pha LED</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let yaw = -0.62, pitch = 0.36, zoom = 1.85;
+  let seatOpen = true, xray = true, showLabels = true;
+  let targetSeat = 1, curSeat = 1;
+  let targetTilt = 0, curTilt = 0; // degrees roll
+  let dragging = false, lx = 0, ly = 0;
+
+  cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    yaw += (e.clientX - lx) * 0.009;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - ly) * 0.008));
+    lx = e.clientX; ly = e.clientY;
+  });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(0.8, Math.min(4.0, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+  }, { passive: false });
+
+  const btnSeat = document.getElementById('btnSeat');
+  const btnXray = document.getElementById('btnXray');
+  const btnLabels = document.getElementById('btnLabels');
+  const statusTxt = document.getElementById('statusTxt');
+  const tBtns = [document.getElementById('btnTilt0'), document.getElementById('btnTilt30'), document.getElementById('btnTilt60')];
+
+  btnSeat.onclick = () => { seatOpen = !seatOpen; targetSeat = seatOpen ? 1 : 0; btnSeat.classList.toggle('active', seatOpen); };
+  btnXray.onclick = () => { xray = !xray; btnXray.classList.toggle('active', xray); };
+  btnLabels.onclick = () => { showLabels = !showLabels; btnLabels.classList.toggle('active', showLabels); };
+  document.getElementById('btnReset').onclick = () => { yaw = -0.62; pitch = 0.36; zoom = 1.85; };
+
+  function setTilt(deg, idx) {
+    targetTilt = deg;
+    tBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    statusTxt.textContent = deg === 0 ? 'Đứng thẳng 0° (An toàn)'
+      : deg === 30 ? 'Nghiêng 30° (> 25°: Kích chống trộm / Vào cua trơn)'
+      : 'Ngã 60° (> 55°: Kích hoạt đếm ngược SOS!)';
+  }
+  tBtns[0].onclick = () => setTilt(0, 0);
+  tBtns[1].onclick = () => setTilt(30, 1);
+  tBtns[2].onclick = () => setTilt(60, 2);
+
+  // 3D math: X = length (nose +X), Y = width (right +Y), Z = height (+Z up)
+  function rotPoint(p, rollRad) {
+    // Roll around X axis at wheel contact (y=0, z=0)
+    const cr = Math.cos(rollRad), sr = Math.sin(rollRad);
+    let x = p[0], y = p[1] * cr - p[2] * sr, z = p[1] * sr + p[2] * cr;
+    // Center vertically around z=105
+    z -= 105;
+    // Camera yaw around Z, pitch around X
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const x1 = x * cy - y * sy;
+    const y1 = x * sy + y * cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y2 = y1 * cp - z * sp;
+    const z2 = y1 * sp + z * cp;
+    return [x1, y2, z2];
+  }
+
+  function project(v) {
+    const persp = 950 / (950 + v[1] * 0.65);
+    return [W / 2 + v[0] * zoom * persp, H / 2 - v[2] * zoom * persp, v[1]];
+  }
+
+  function shade(hex, factor) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
+    const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * factor)));
+    const b = Math.min(255, Math.max(0, Math.round((n & 255) * factor)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function pushBox(faces, x0, x1, y0, y1, z0, z1, color, alpha = 1, stroke = '#1e293b') {
+    const v = [
+      [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+      [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+    ];
+    const quads = [
+      [4,5,6,7, 1.05], // top
+      [0,3,2,1, 0.65], // bottom
+      [0,1,5,4, 0.88], // -y
+      [3,7,6,2, 0.82], // +y
+      [1,2,6,5, 0.94], // +x front
+      [0,4,7,3, 0.76], // -x rear
+    ];
+    for (const [a,b,c,d,sh] of quads) {
+      faces.push({ pts: [v[a], v[b], v[c], v[d]], fill: shade(color, sh), alpha, stroke });
+    }
+  }
+
+  function pushWheel(faces, cx, r, thick) {
+    const n = 16, y0 = -thick / 2, y1 = thick / 2;
+    const p0 = [], p1 = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const vx = cx + r * Math.cos(a), vz = r + r * Math.sin(a);
+      p0.push([vx, y0, vz]); p1.push([vx, y1, vz]);
+    }
+    faces.push({ pts: p0, fill: '#334155', alpha: 1, stroke: '#0f172a' });
+    faces.push({ pts: [...p1].reverse(), fill: '#1e293b', alpha: 1, stroke: '#0f172a' });
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      faces.push({ pts: [p0[i], p0[j], p1[j], p1[i]], fill: '#1e293b', alpha: 1, stroke: '#0f172a' });
+    }
+    // Rim disc
+    const r0 = [], r1 = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      r0.push([cx + r * 0.56 * Math.cos(a), y0 - 0.6, r + r * 0.56 * Math.sin(a)]);
+      r1.push([cx + r * 0.56 * Math.cos(a), y1 + 0.6, r + r * 0.56 * Math.sin(a)]);
+    }
+    faces.push({ pts: r0, fill: '#cbd5e1', alpha: 1, stroke: '#475569' });
+    faces.push({ pts: [...r1].reverse(), fill: '#94a3b8', alpha: 1, stroke: '#475569' });
+  }
+
+  function render() {
+    curSeat += (targetSeat - curSeat) * 0.14;
+    curTilt += (targetTilt - curTilt) * 0.12;
+    const rollRad = (curTilt * Math.PI) / 180;
+
+    ctx.clearRect(0, 0, W, H);
+    const faces = [];
+
+    // Ground grid (does NOT tilt!)
+    const gFaces = [];
+    for (let gx = -180; gx <= 180; gx += 45) {
+      gFaces.push({ a: [gx, -110, 0], b: [gx, 110, 0] });
+    }
+    for (let gy = -110; gy <= 110; gy += 45) {
+      gFaces.push({ a: [-180, gy, 0], b: [180, gy, 0] });
+    }
+    ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+    ctx.lineWidth = 1;
+    for (const seg of gFaces) {
+      const pA = project(rotPoint(seg.a, 0));
+      const pB = project(rotPoint(seg.b, 0));
+      ctx.beginPath(); ctx.moveTo(pA[0], pA[1]); ctx.lineTo(pB[0], pB[1]); ctx.stroke();
+    }
+
+    // Removable stand (only drawn at 0 deg)
+    if (Math.abs(curTilt) < 3) {
+      pushBox(faces, -45, 45, -45, -38, 0, 56, '#94a3b8', 0.9);
+      pushBox(faces, -45, 45, 38, 45, 0, 56, '#94a3b8', 0.9);
+    }
+
+    // 2 Wheels (Ø95mm x 10mm)
+    pushWheel(faces, -112.5, 47.5, 10);
+    pushWheel(faces, 112.5, 47.5, 10);
+    // Front fork arms M13
+    pushBox(faces, 102, 116, -12, -7, 46, 138, '#cbd5e1', 1);
+    pushBox(faces, 102, 116, 7, 12, 46, 138, '#cbd5e1', 1);
+
+    // Floor M5 (190 x 76 x 5mm)
+    pushBox(faces, -110, 80, -38, 38, 56, 61, '#cbd5e1', 1);
+    // Rear tail plate M8 with USB-C slot
+    pushBox(faces, -115, -110, -38, 38, 56, 120, '#f5f0dc', 1);
+    pushBox(faces, -116, -110, -9, 9, 72, 84, '#ef4444', 1);
+
+    // Internal electronics (always opaque!)
+    pushBox(faces, -104, 61, -27.5, 27.5, 61, 70, '#f8fafc', 1, '#2563eb'); // MB-102
+    pushBox(faces, -92, -35, -14, 14, 70, 82, '#1e293b', 1, '#020617');     // ESP32-S3
+    pushBox(faces, 54, 75, -8, 8, 61, 68, '#2563eb', 1, '#1d4ed8');         // MPU-6050
+    pushBox(faces, 54, 70, -36, -24, 92, 108, '#9333ea', 1, '#6b21a8');     // AHT20+BMP280
+
+    // Front fairing tower (M3 front + M4 dash + M7 NFC + M9 visor)
+    pushBox(faces, 70, 128, -38, 38, 72, 198, '#f8f5e6', xray ? 0.55 : 0.96);
+    // MFRC522 inside M7
+    pushBox(faces, 68, 74, -20, 20, 86, 126, '#1d4ed8', 1);
+    // ILI9341 TFT on dashboard (facing rider -X)
+    pushBox(faces, 65, 71, -23, 23, 134, 192, '#dc2626', 1);
+    pushBox(faces, 64, 66, -19, 19, 140, 186, '#0ea5e9', 1);
+    // Red Alert LED & Buzzer on top of dashboard
+    pushBox(faces, 64, 69, -31, -24, 186, 193, curTilt > 50 ? '#ff0000' : '#b91c1c', 1);
+    pushBox(faces, 64, 70, 22, 33, 184, 195, '#334155', 1);
+    // Top visor M9 + BH1750
+    pushBox(faces, 78, 122, -38, 38, 198, 210, '#e0f2fe', 0.95);
+    pushBox(faces, 92, 108, -7, 7, 209, 216, '#0284c7', 1);
+    // Front PIR dome & 2x Headlights on M3 (+X face)
+    pushBox(faces, 127, 137, -12, 12, 142, 166, '#fef3c7', 1, '#d97706');
+    pushBox(faces, 127, 133, -25, -19, 106, 114, '#fde047', 1, '#ca8a04');
+    pushBox(faces, 127, 133, 19, 25, 106, 114, '#fde047', 1, '#ca8a04');
+
+    // Handlebar M10 (180mm wide) + Black & Red buttons
+    pushBox(faces, 66, 92, -90, 90, 168, 180, '#fef3c7', 1);
+    pushBox(faces, 64, 94, -90, -58, 166, 182, '#334155', 1);
+    pushBox(faces, 64, 94, 58, 90, 166, 182, '#334155', 1);
+    pushBox(faces, 62, 72, -74, -64, 178, 186, '#0f172a', 1); // Black PAGE
+    pushBox(faces, 62, 72, 64, 74, 178, 186, '#dc2626', 1);   // Red CANCEL SOS
+
+    // Side panels M1 (-Y) & M2 (+Y)
+    const sideAlpha = xray ? 0.25 : 0.95;
+    pushBox(faces, -120, 80, -43, -38, 56, 142, '#f8f5e6', sideAlpha);
+    pushBox(faces, -120, 80, 38, 43, 56, 142, '#f8f5e6', sideAlpha);
+
+    // Hinged Seat Lid M6 rotating around rear hinge (x=-118, z=144)
+    const openAng = curSeat * 0.72; // ~41 deg open
+    const cO = Math.cos(openAng), sO = Math.sin(openAng);
+    const Lseat = 175;
+    const xTip = -118 + Lseat * cO, zTip = 144 + Lseat * sO;
+    const seatQuad = [
+      [-118, -43, 144], [xTip, -43, zTip], [xTip, 43, zTip], [-118, 43, 144]
+    ];
+    faces.push({ pts: seatQuad, fill: '#fbbf24', alpha: 0.92, stroke: '#b45309' });
+
+    // Transform & painter's depth sort
+    const projected = faces.map(f => {
+      const rp = f.pts.map(p => rotPoint(p, rollRad));
+      const pp = rp.map(project);
+      const avgY = rp.reduce((s, v) => s + v[1], 0) / rp.length;
+      return { pp, avgY, fill: f.fill, alpha: f.alpha, stroke: f.stroke };
+    });
+    projected.sort((a, b) => b.avgY - a.avgY);
+
+    for (const f of projected) {
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      ctx.beginPath();
+      ctx.moveTo(f.pp[0][0], f.pp[0][1]);
+      for (let i = 1; i < f.pp.length; i++) ctx.lineTo(f.pp[i][0], f.pp[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+      ctx.strokeStyle = f.stroke;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3D Floating Labels
+    if (showLabels) {
+      const labels = [
+        [[100, 0, 224], 'BH1750 (Mái che M9)', '#38bdf8'],
+        [[64, 0, 165], 'TFT ILI9341 (M4)', '#f87171'],
+        [[138, 0, 154], 'PIR HC-SR501 (Ø24)', '#fbbf24'],
+        [[136, 22, 110], '2× LED Đèn pha', '#fde047'],
+        [[68, 0, 102], 'NFC MFRC522 (M7)', '#60a5fa'],
+        [[-65, 0, 88], 'ESP32-S3 + MB-102', '#e2e8f0'],
+        [[65, 0, 72], 'MPU-6050 (X→mũi)', '#38bdf8'],
+        [[62, -46, 100], 'AHT20+BMP280', '#c084fc'],
+        [[-122, 0, 78], 'Khe USB-C', '#f87171'],
+        [[78, -82, 192], 'Nút Đen (PAGE)', '#cbd5e1'],
+        [[78, 82, 192], 'Nút Đỏ (SOS)', '#f87171'],
+      ];
+      ctx.font = 'bold 12px Segoe UI, Arial, sans-serif';
+      for (const [pt, txt, col] of labels) {
+        const p = project(rotPoint(pt, rollRad));
+        const tw = ctx.measureText(txt).width;
+        ctx.fillStyle = 'rgba(15,23,42,0.82)';
+        ctx.fillRect(p[0] - tw / 2 - 5, p[1] - 11, tw + 10, 17);
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.strokeRect(p[0] - tw / 2 - 5, p[1] - 11, tw + 10, 17);
+        ctx.fillStyle = col;
+        ctx.textAlign = 'center';
+        ctx.fillText(txt, p[0], p[1] + 2);
+      }
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

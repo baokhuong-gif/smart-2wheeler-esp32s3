@@ -83,7 +83,7 @@
 #define BUZZER         21  // Coi bao (khuyen dung R 1k + NPN 2N2222/S8050 + D1 1N4148)
 
 // 6. Nut nhan 2 chan (INPUT_PULLUP - nhan noi xuong GND la LOW)
-#define BTN_PAGE       47  // Nut Den: Chuyen 3 trang Dashboard
+#define BTN_PAGE       47  // Nut Den: Bam nhanh doi 3 Tab | Nhan giu 2.5s Bat/Tat xe
 #define BTN_CANCEL     38  // Nut Do : CHI huy SOS xe nga (da doi khoi chan RGB onboard)
 
 // ===================== TUY CHINH PHAN CUNG THUC TE =====================
@@ -191,6 +191,11 @@ const unsigned long ENV_INTERVAL_MS        = 1500;  // Doc AHT20 + BMP280 moi 1.
 const unsigned long ENV_STALE_MS           = 15000;
 const unsigned long SENSOR_RETRY_MS        = 10000;
 
+// Nut nhan: bam nhanh doi Tab, nhan giu 2.5s Bat/Tat xe
+const unsigned long BTN_DEBOUNCE_MS        = 40;
+const unsigned long BTN_POWER_HOLD_MS      = 2500;
+const unsigned long POWER_MSG_MS           = 2200;
+
 // ===================== KHOI TAO DOI TUONG =====================
 SPIClass tftSPI(HSPI);
 Adafruit_ILI9341 tft = Adafruit_ILI9341(&tftSPI, TFT_DC, TFT_CS, TFT_RST);
@@ -202,6 +207,12 @@ BH1750           lightMeter(0x23);
 
 // ===================== BIEN TRANG THAI =====================
 int  currentPage         = 0;     // 0: Tong quan, 1: Moi truong, 2: An toan / Chong trom
+bool bikeOn              = true;  // true: Xe dang BAT | false: Xe dang TAT (Standby)
+bool standbyScreenOn     = false;
+unsigned long standbyMsgUntilMs = 0;
+bool btnPageDown         = false;
+bool btnPageLongHandled  = false;
+unsigned long btnPageDownMs = 0;
 bool isArmed             = false;
 unsigned long armStartMs = 0;
 
@@ -1071,6 +1082,65 @@ void drawScreen() {
   lastDrawnSettle      = (isArmed && (now - armStartMs <= ARM_SETTLE_MS));
 }
 
+// ===================== BAT / TAT XE BANG NUT DEN (NHAN GIU 2.5s) =====================
+void drawPowerOffScreen(const char* title, const char* subtitle, unsigned long now) {
+  digitalWrite(TFT_BL, HIGH);
+  tft.fillScreen(C_BG);
+  drawHeaderBar(title, C_CARD_ALT, false);
+  drawCard(10, 74, 220, 96, C_MUTED, C_CARD);
+  drawTextCenteredX(subtitle, 120, 96, C_YELLOW, 2);
+  drawTextCenteredX("Den pha & SOS: TAT", 120, 128, C_MUTED, 2);
+
+  drawCard(10, 192, 220, 88, C_CYAN, C_CARD_ALT);
+  drawTextCenteredX("GIU NUT DEN 2.5s", 120, 208, C_CYAN, 2);
+  drawTextCenteredX("DE BAT LAI XE", 120, 234, C_WHITE, 2);
+  drawTextCenteredX("(NFC: Khoa chong trom)", 120, 260, C_MUTED, 1);
+
+  standbyScreenOn   = true;
+  standbyMsgUntilMs = now + POWER_MSG_MS;
+}
+
+void handleBikePowerToggle(unsigned long now) {
+  if (bikeOn) {
+    if (sosActive) {
+      startFeedbackBeep(450, 140, now);
+      showToast("BAM NUT DO HUY SOS", now);
+      Serial.println("[POWER] Dang SOS -> khong tat xe bang Nut Den!");
+      return;
+    }
+    if (isArmed || theftLevel > 0 || unauthCardAlert) {
+      startFeedbackBeep(450, 140, now);
+      showToast("DANG KHOA! DUNG NFC", now);
+      Serial.println("[POWER] Xe dang khoa chong trom -> phai dung the NFC!");
+      return;
+    }
+    bikeOn             = false;
+    headlightMode      = 0;
+    lightChangePending = false;
+    fallPending        = false;
+    fallHadImpact      = false;
+    fallLatch          = false;
+    slipperyTurnWarn   = false;
+    slipBeepOn         = false;
+    setHeadlights(false);
+    digitalWrite(LED_RED, LOW);
+    buzzerOff();
+    startFeedbackBeep(600, 220, now);
+    drawPowerOffScreen("XE DA TAT MAY", "Che do ngu cho", now);
+    Serial.println("[POWER] DA TAT XE (Nut Den 2.5s) -> Tat den pha & man hinh.");
+  } else {
+    bikeOn             = true;
+    standbyScreenOn    = false;
+    digitalWrite(TFT_BL, HIGH);
+    currentPage        = 0;
+    lightChangePending = false;
+    startFeedbackBeep(1400, 140, now);
+    showToast("DA BAT XE!", now);
+    needFullRedraw     = true;
+    Serial.println("[POWER] DA BAT XE (Nut Den 2.5s) -> Ve Tab 1/3.");
+  }
+}
+
 // ===================== XU LY QUET THE NFC =====================
 void handleRfid(unsigned long now) {
   if (!rfidOk || (now - lastRfidMs < 1500)) return;
@@ -1084,6 +1154,21 @@ void handleRfid(unsigned long now) {
   if (!owner) printUidCopyHint();
 
   if (owner) {
+    if (!bikeOn) {
+      bikeOn          = true;
+      standbyScreenOn = false;
+      isArmed         = false; // se dao thanh true (KHOA CHONG TROM) o nhanh duoi
+      digitalWrite(TFT_BL, HIGH);
+      if (mpuOk) {
+        sensors_event_t a, g, temp;
+        mpu.getEvent(&a, &g, &temp);
+        float ax = a.acceleration.x, ay = a.acceleration.y, az = a.acceleration.z;
+        accelMag = sqrtf(ax * ax + ay * ay + az * az);
+        rollDeg  = atan2f(ay, az) * 180.0f / PI;
+        pitchDeg = atan2f(-ax, sqrtf(ay * ay + az * az)) * 180.0f / PI;
+      }
+      Serial.println("[NFC] Danh thuc tu che do tat may -> KHOA CHONG TROM.");
+    }
     if (sosActive) {
       startFeedbackBeep(700, 120, now);
       Serial.println("[NFC] Dang bao dong SOS -> BAM NUT DO (GPIO 38) de huy SOS!");
@@ -1147,6 +1232,10 @@ void handleRfid(unsigned long now) {
                         streak, WRONG_CARD_MAX_STREAK, UNAUTH_BEEP_COUNT);
         }
       }
+    } else if (!bikeOn) {
+      startFeedbackBeep(450, 120, now);
+      drawPowerOffScreen("XE DANG TAT MAY", "The la bi tu choi", now);
+      Serial.println("[NFC] The la khi xe dang tat may.");
     } else if (!isArmed && !sosActive) {
       startFeedbackBeep(450, 120, now);
       showToast("THE LA (CHUA KHOA)", now);
@@ -1227,42 +1316,80 @@ void setup() {
 void loop() {
   unsigned long now = millis();
 
+  // Ket thuc bip phan hoi (chay ca khi xe dang tat may)
+  if (feedbackBeepActive && (now - feedbackBeepStartMs >= feedbackBeepDurMs)) {
+    feedbackBeepActive = false;
+    buzzerOff();
+  }
+
   // 0. Tu thu ket noi lai cac module neu long day
   if (now - lastRetryMs >= SENSOR_RETRY_MS) {
     lastRetryMs = now;
-    if (!mpuOk && initMpu(!isArmed))  { Serial.println("[RETRY] MPU-6050 OK!"); needFullRedraw = true; }
-    if (!ahtOk && initAht())          { Serial.println("[RETRY] AHT20 OK!");    needFullRedraw = true; }
-    if (!bmpOk && initBmp())          { Serial.println("[RETRY] BMP280 OK!");   needFullRedraw = true; }
-    if (!bhOk  && initBh1750())       { Serial.println("[RETRY] BH1750 OK!");   needFullRedraw = true; }
-    if (!rfidOk && initRfid())        { Serial.println("[RETRY] MFRC522 OK!");  needFullRedraw = true; }
+    if (!mpuOk && initMpu(!isArmed))  { Serial.println("[RETRY] MPU-6050 OK!"); if (bikeOn) needFullRedraw = true; }
+    if (!ahtOk && initAht())          { Serial.println("[RETRY] AHT20 OK!");    if (bikeOn) needFullRedraw = true; }
+    if (!bmpOk && initBmp())          { Serial.println("[RETRY] BMP280 OK!");   if (bikeOn) needFullRedraw = true; }
+    if (!bhOk  && initBh1750())       { Serial.println("[RETRY] BH1750 OK!");   if (bikeOn) needFullRedraw = true; }
+    if (!rfidOk && initRfid())        { Serial.println("[RETRY] MFRC522 OK!");  if (bikeOn) needFullRedraw = true; }
   }
 
   // 1. Quet NFC & 2 nut nhan
   handleRfid(now);
 
-  if (now - lastBtnMs > 250) {
-    if (digitalRead(BTN_PAGE) == LOW && !sosActive && theftLevel == 0 && !unauthCardAlert) {
-      lastBtnMs = now;
-      currentPage = (currentPage + 1) % 3;
-      needFullRedraw = true;
-    } else if (digitalRead(BTN_CANCEL) == LOW) {
-      lastBtnMs = now;
-      if (sosActive) {
-        clearSosState();
-        if (mpuOk && (fabsf(rollDeg) > UPRIGHT_DEG || fabsf(pitchDeg) > UPRIGHT_DEG)) {
-          fallLatch = true;
-        }
-        startFeedbackBeep(900, 120, now);
-        showToast("DA HUY CANH BAO!", now);
-        Serial.println("[NUT DO] Da HUY SOS xe nga (dung xe <= 40 deg de reset).");
-      } else if (theftLevel > 0 || unauthCardAlert) {
-        Serial.println("[NUT DO] Tu choi tat bao dong! Hay quet THE NFC chu xe.");
-      } else {
-        showToast("KHOA/MO DUNG NFC!", now);
-        Serial.println("[NUT DO] Chi dung huy SOS. Khoa/mo xe quet THE NFC chu xe.");
+  // 1A. Nut Den (GPIO 47): Bam nhanh = Doi 3 Tab | Nhan giu 2.5s = Bat / Tat xe
+  if (digitalRead(BTN_PAGE) == LOW) {
+    if (!btnPageDown) {
+      btnPageDown        = true;
+      btnPageLongHandled = false;
+      btnPageDownMs      = now;
+    } else if (!btnPageLongHandled && (now - btnPageDownMs >= BTN_POWER_HOLD_MS)) {
+      btnPageLongHandled = true;
+      handleBikePowerToggle(now);
+    }
+  } else if (btnPageDown) {
+    unsigned long held = now - btnPageDownMs;
+    btnPageDown = false;
+    if (!btnPageLongHandled && held >= BTN_DEBOUNCE_MS) {
+      if (!bikeOn) {
+        drawPowerOffScreen("XE DANG TAT MAY", "Giu 2.5s de bat", now);
+      } else if (!sosActive && theftLevel == 0 && !unauthCardAlert) {
+        currentPage = (currentPage + 1) % 3;
+        needFullRedraw = true;
       }
+    }
+  }
+
+  // 1B. Nut Do (GPIO 38): CHI huy SOS xe nga
+  if (now - lastBtnMs > 250 && digitalRead(BTN_CANCEL) == LOW) {
+    lastBtnMs = now;
+    if (!bikeOn) {
+      drawPowerOffScreen("XE DANG TAT MAY", "Giu Nut Den 2.5s", now);
+    } else if (sosActive) {
+      clearSosState();
+      if (mpuOk && (fabsf(rollDeg) > UPRIGHT_DEG || fabsf(pitchDeg) > UPRIGHT_DEG)) {
+        fallLatch = true;
+      }
+      startFeedbackBeep(900, 120, now);
+      showToast("DA HUY CANH BAO!", now);
+      Serial.println("[NUT DO] Da HUY SOS xe nga (dung xe <= 40 deg de reset).");
+      needFullRedraw = true;
+    } else if (theftLevel > 0 || unauthCardAlert) {
+      Serial.println("[NUT DO] Tu choi tat bao dong! Hay quet THE NFC chu xe.");
+      needFullRedraw = true;
+    } else {
+      showToast("KHOA/MO DUNG NFC!", now);
+      Serial.println("[NUT DO] Chi dung huy SOS. Khoa/mo xe quet THE NFC chu xe.");
       needFullRedraw = true;
     }
+  }
+
+  // Che do TAT XE (Standby): tat man hinh sau 2.2s, bo qua logic lai/SOS/den pha
+  if (!bikeOn) {
+    if (standbyScreenOn && (long)(now - standbyMsgUntilMs) >= 0) {
+      standbyScreenOn = false;
+      tft.fillScreen(C_BG);
+      digitalWrite(TFT_BL, LOW);
+    }
+    return;
   }
 
   // 2A. Doc MPU-6050 toc do cao (50 Hz) + tinh gia toc DONG
@@ -1568,11 +1695,6 @@ void loop() {
   }
 
   // 3. Dieu khien coi & LED theo thu tu uu tien
-  if (feedbackBeepActive && (now - feedbackBeepStartMs >= feedbackBeepDurMs)) {
-    feedbackBeepActive = false;
-    buzzerOff();
-  }
-
   if (sosActive && !sosSent) {
     if (now - lastSosTickMs >= 1000) {
       lastSosTickMs = now;

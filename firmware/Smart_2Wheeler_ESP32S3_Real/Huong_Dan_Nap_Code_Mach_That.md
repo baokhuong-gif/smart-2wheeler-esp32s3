@@ -19,8 +19,8 @@ File code chính (mở bằng Arduino IDE): [Smart_2Wheeler_ESP32S3_Real.ino](Sm
 | **LED Đỏ cảnh báo** | Anode (`+`) qua `R 220Ω` | `GPIO 1` | Cathode → `GND` | Báo SOS / chống trộm / thẻ lạ |
 | **LED Đèn pha 1 & 2** | Anode (`+`) qua `R 220Ω` mỗi bóng | `GPIO 2` & `GPIO 5` | Cathode → `GND` | Tự bật khi tối / sương mù |
 | **Còi Buzzer** | Chân điều khiển | `GPIO 21` | Qua `R 1kΩ` + `NPN 2N2222/S8050` + `1N4148` | Chỉnh `USE_ACTIVE_BUZZER` trong code |
-| **Nút Đen (Chuyển Tab)** | 1 chân → GPIO, 1 chân → GND | `GPIO 47` | `GND` | Dùng `INPUT_PULLUP` nội |
-| **Nút Đỏ (Hủy SOS)** | 1 chân → GPIO, 1 chân → GND | `GPIO 38` | `GND` | Dùng `INPUT_PULLUP` nội |
+| **Nút Đen (Tab + Bật/Tắt xe)** | 1 chân → GPIO, 1 chân → GND | `GPIO 47` | `GND` | **Bấm nhanh:** đổi 3 Tab \| **Nhấn giữ 2.5s:** Bật/Tắt xe (`INPUT_PULLUP`) |
+| **Nút Đỏ (Hủy SOS)** | 1 chân → GPIO, 1 chân → GND | `GPIO 38` | `GND` | Chỉ hủy/tắt SOS xe ngã (`INPUT_PULLUP`) |
 
 ---
 
