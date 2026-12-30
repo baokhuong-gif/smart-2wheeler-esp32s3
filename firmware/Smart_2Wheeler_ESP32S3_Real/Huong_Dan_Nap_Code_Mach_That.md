@@ -26,7 +26,7 @@ File code chính (mở bằng Arduino IDE): [Smart_2Wheeler_ESP32S3_Real.ino](Sm
 
 ## 2. Cài đặt Arduino IDE & 4 thư viện cần thiết
 
-*(Nhờ `MPU6050/MPU6500` và `BH1750` đọc thanh ghi I2C trực tiếp trong code, bạn chỉ cần cài đúng **4 thư viện** trong Library Manager `Ctrl + Shift + I`!)*
+*(Nhờ `MPU6050/MPU6500` và `BH1750` đọc thanh ghi I2C trực tiếp, và bộ font mượt `FreeSans` tích hợp sẵn trong `Adafruit GFX`, bạn vẫn chỉ cần cài đúng **4 thư viện** trong Library Manager `Ctrl + Shift + I`!)*
 
 1. **`Adafruit GFX Library`** *(by Adafruit)*
 2. **`Adafruit ILI9341`** *(by Adafruit)*
@@ -48,12 +48,12 @@ Cắm **cáp USB Type-C truyền dữ liệu** vào cổng **`UART` / `COM`**, c
 ## 3. Cách sử dụng 2 nút (và nút `BOOT` dự phòng)
 
 - **Nút Đen (`GPIO 16`) / Nút `BOOT` (`GPIO 0`):**
-  - **Bấm nhanh (`< 1s`):** Chuyển đổi **2 Tab ngang `320×240`**:
-    1. **`LAI XE`:** Đồng hồ đo độ nghiêng bán nguyệt **`-90°` đến `+90°`** (cập nhật mượt `10 Hz`, vùng đỏ cảnh báo ngã `55°–90°`, lưu góc nghiêng cực đại `MAX`, hiển thị độ dốc `DOC`), thẻ **cảm biến ánh sáng `BH1750` (Lux + thanh mức + trạng thái đèn pha)**, thẻ Nhiệt/Ẩm và trạng thái Khóa/SOS.
-    2. **`THONG SO`:** Hàng trên gồm 3 thẻ **Nhiệt/Ẩm/Điểm sương**, **Ánh sáng `BH1750` (Lux + Đèn pha)**, **Áp suất/Độ cao tương đối**; hàng dưới là thẻ **Chống trộm** toàn chiều ngang (trạng thái khóa, lệch góc, thanh rung `0/4` và tình trạng 4 cảm biến I2C).
-  - **Nhấn giữ `1s` (nghe 1 tiếng bíp nhỏ rồi thả ra trước `3s`):** **Khóa / Mở khóa chống trộm** (hoặc **tắt còi chống trộm** nếu đang hú).
-  - **Nhấn giữ `3s` (không cần đợi thả, đang mở khóa & không SOS):** **Tắt xe (Standby)** — tắt đèn pha, tắt SOS, hiện `XE DA TAT MAY` trong 2.2s rồi tắt hiển thị màn hình (`ILI9341_DISPOFF`).
-  - **Khi xe đang TẮT:** Nhấn giữ **`2.5s`** để **Bật lại xe** (`DA BAT XE!`).
+  - **Bấm nhanh (`< 1s`):** Chuyển đổi **2 Tab ngang `320×240`** (giao diện OEM font `FreeSans` phẳng không viền):
+    1. **`BAT XE` (Tab 1):** Đồng hồ đo độ nghiêng bán nguyệt **`-90°` đến `+90°`** (vẽ bằng sprite `GFXcanvas16` mượt không nhấp nháy, kim mảnh, lưu cực đại Trái/Phải `T/P`), thẻ số góc nghiêng lớn bên phải, và thanh **cảm biến ánh sáng `BH1750`** có **3 vạch chia ngưỡng tự động (`40 BAT`, `120 TAT`, `250 SUONG`, `400+`)** tự cập nhật theo hằng số trong code.
+    2. **`CHI TIET` (Tab 2):** Ô **Nhiệt độ / Độ ẩm / Khô-Ẩm** kèm thanh mức độ ẩm, ô **Áp suất / Độ cao tương đối**, dải **Nghiêng MAX (`T`/`P`)** và cụm **Hệ thống** với 2 đèn báo tròn đơn giản (`Bao nga`, `Den pha`).
+  - **Nhấn giữ `1s` (nghe 1 tiếng bíp nhỏ rồi thả ra trước `3s`):** **Khóa / Mở khóa chống trộm** (màn hình `KHOA XE` riêng hiển thị `GOC LECH`, `RUNG DONG`, `TINH TRANG`, hoặc **tắt còi chống trộm** nếu đang hú).
+  - **Nhấn giữ `3s` (đang mở khóa & không SOS):** **Tắt xe (Standby)** — tắt đèn pha, tắt SOS, hiện màn hình `DA TAT XE` tối giản trong `3s` rồi ngủ màn hình (`ILI9341_DISPOFF`).
+  - **Khi xe đang TẮT:** Nhấn giữ **`2.5s`** để **Bật lại xe** (`DA BAT XE!`) — có thanh tiến trình giữ nút ngay dưới đáy màn hình.
 - **Nút Đỏ (`GPIO 17`):** **CHỈ dùng để hủy đếm ngược / tắt còi SOS** khi xe ngã (không tắt được báo động chống trộm).
 
 ---
